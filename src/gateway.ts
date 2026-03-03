@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * This code enables the Claude Desktop App to communicate with the MCP SSE Transport server since Claude Desktop only supports STD in/out Transport only.
  * This source code is from https://github.com/boilingdata/mcp-server-and-gw/blob/main/src/claude_gateway.ts 

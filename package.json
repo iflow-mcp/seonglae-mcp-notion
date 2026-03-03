@@ -1,17 +1,16 @@
 {
-  "name": "mcp",
+  "name": "@iflow-mcp/seonglae-mcp-notion",
   "version": "0.1.0",
   "description": "Texonom's Model Context Protocol server interface for AI retrieval",
-  "private": true,
   "type": "module",
   "bin": {
-    "mcp": "./build/gateway.js"
+    "iflow-mcp_seonglae-mcp-notion": "./build/index.js"
   },
   "files": [
     "build"
   ],
   "scripts": {
-    "build": "tsc && node -e \"require('fs').chmodSync('build/gateway.js', '755')\"",
+    "build": "tsc && node -e \"require('fs').chmodSync('build/index.js', '755')\"",
     "watch": "tsc --watch",
     "inspector": "npx @modelcontextprotocol/inspector src/index.ts",
     "lint": "eslint --cache \"**/*.{ts,tsx}\" --fix --ignore-path .gitignore",

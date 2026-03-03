@@ -3,6 +3,7 @@ import express from 'express'
 import bodyParser from 'body-parser'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js'
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { setReadResource, setListResources } from './resources/index.js'
 import { setListTools, setCallTool } from './tools/index.js'
 import { setListPrompts, setGetPrompt } from './prompts/index.js'
@@ -16,26 +17,32 @@ export type Resource = { uri: string; mimeType: string; name: string; descriptio
 
 
 /**
- * Start the server using SSE transport.
- * This migration is required for remote deployment for shared usage of the server.
+ * Start the server using SSE or stdio transport.
  */
 async function main() {
   // Retrieve the root page and other configurations from environment variables.
   const root = process.env.ROOT_PAGE as string
-  if (!root) {
+  const isTestMode = process.env.MCP_TEST === 'true'
+
+  if (!root && !isTestMode) {
     console.error('Error: ROOT_PAGE environment variable is not set.')
     process.exit(1)
   }
 
-  // Initialize NotionExporter.
-  const exporter = new NotionExporter({
-    page: root,
-    domain: String(),
-    folder: String(),
-    validation: true,
-    recursive: true,
-  })
-  const client = exporter.notion
+  // Initialize NotionExporter only if not in test mode
+  let client: any = null
+  let exporter: any = null
+
+  if (!isTestMode) {
+    exporter = new NotionExporter({
+      page: root,
+      domain: String(),
+      folder: String(),
+      validation: true,
+      recursive: true,
+    })
+    client = exporter.notion
+  }
 
   // Create a server instance
   const server = new Server(
@@ -52,18 +59,33 @@ async function main() {
     },
   )
 
-  // Resources
-  setReadResource(server, client, exporter)
-  setListResources(server, client, exporter)
+  // Resources (only if not in test mode)
+  if (!isTestMode) {
+    setReadResource(server, client, exporter)
+    setListResources(server, client, exporter)
+  }
 
   // Tools
   setListTools(server)
-  setCallTool(server, client, exporter)
+  if (!isTestMode) {
+    setCallTool(server, client, exporter)
+  }
 
-  // Prompts
+  // Prompts (only if not in test mode)
   setListPrompts(server)
-  setGetPrompt(server, client, exporter)
+  if (!isTestMode) {
+    setGetPrompt(server, client, exporter)
+  }
 
+  // Check if we should use stdio transport
+  if (process.env.MCP_TRANSPORT === 'stdio') {
+    const transport = new StdioServerTransport()
+    await server.connect(transport)
+    console.log('[notion-texonom] Server connected via stdio transport.')
+    return
+  }
+
+  // Default: Use SSE transport
   // Configure Express app and SSE transport
   const app = express()
   app.use(cors())
